@@ -1,0 +1,433 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFamily(fam) {
+      return fam in ['Bénéfices', 'Actifs', 'Fonds propres', 'Promesse'];
+    }
+
+    function isValidBearType(bt) {
+      return bt in ['cyclique', 'structurel'];
+    }
+
+    function isValidValMethod(m) {
+      return m in ['fcf', 'owner_earnings', 'per', 'ptbv', 'arr', 'nav_sotp', 'ebitda'];
+    }
+
+    function isValidSizing(s) {
+      return (s is int || s is float) && s >= 0 && s <= 100;
+    }
+
+    function isValidTicker(t) {
+      return t is string && t.size() >= 1 && t.size() <= 24 && t.matches('^[A-Z0-9.\\-^=]+$');
+    }
+
+    function isValidCurrency(c) {
+      return c is string && c.size() >= 3 && c.size() <= 5 && c.matches('^[A-Z]{3,5}$');
+    }
+
+    function isBoundedList(lst, maxSize) {
+      return lst is list && lst.size() <= maxSize;
+    }
+
+    function isListFirstMapOrEmpty(lst) {
+      return lst.size() == 0 || lst[0] is map;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPreferences(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.baseCurrency is string
+        && data.baseCurrency == 'EUR'
+        && data.fxRates is map
+        && data.fxRates.size() <= 25
+        && data.fxUpdatedAt is string
+        && data.fxUpdatedAt.size() <= 40
+        && data.demoSeeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompany(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidTicker(data.ticker)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidCurrency(data.currency)
+        && isValidFamily(data.family)
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 50
+        && data.inPortfolio is bool
+        && (data.qty is int || data.qty is float) && data.qty >= 0 && data.qty <= 100000000
+        && (data.pru is int || data.pru is float) && data.pru >= 0 && data.pru <= 10000000
+        && (data.currentPrice is int || data.currentPrice is float) && data.currentPrice >= 0 && data.currentPrice <= 10000000
+        && (!('changePercent' in data) || ((data.changePercent is int || data.changePercent is float) && data.changePercent >= -100 && data.changePercent <= 10000))
+        && (!('lastPriceUpdate' in data) || (data.lastPriceUpdate is string && data.lastPriceUpdate.size() <= 40))
+        && isValidSizing(data.targetSizing)
+        && data.moat is string && data.moat.size() <= 3000
+        && data.bearCase is string && data.bearCase.size() <= 3000
+        && isValidBearType(data.bearType)
+        && data.upsell is string && data.upsell.size() <= 1000
+        && isValidValMethod(data.valMethod)
+        && isBoundedList(data.valParams, 10) && isListFirstMapOrEmpty(data.valParams)
+        && (!('savedValuation' in data) || data.savedValuation == null || (data.savedValuation is map && data.savedValuation.size() <= 12))
+        && (!('thesisMd' in data) || (data.thesisMd is string && data.thesisMd.size() <= 100000))
+        && (!('thesisData' in data) || data.thesisData == null || (data.thesisData is map && data.thesisData.size() <= 15))
+        && data.reportMd is string && data.reportMd.size() <= 120000
+        && (!('deepDiveData' in data) || data.deepDiveData == null || (data.deepDiveData is map && data.deepDiveData.size() <= 20))
+        && (!('documents' in data) || (isBoundedList(data.documents, 25) && isListFirstMapOrEmpty(data.documents)))
+        && (!('advancedAnalyses' in data) || (isBoundedList(data.advancedAnalyses, 40) && isListFirstMapOrEmpty(data.advancedAnalyses)))
+        && isBoundedList(data.killSwitches, 30) && isListFirstMapOrEmpty(data.killSwitches)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSnapshot(data, userId, companyId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.companyId is string
+        && data.companyId == companyId
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 20
+        && data.quarter is string && data.quarter.size() >= 1 && data.quarter.size() <= 30
+        && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 10000000
+        && (!('targetPrice' in data) || ((data.targetPrice is int || data.targetPrice is float) && data.targetPrice >= 0 && data.targetPrice <= 10000000))
+        && isValidCurrency(data.currency)
+        && data.guidance in ['relevée', 'maintenue', 'abaissée']
+        && data.impact in ['renforcée', 'intacte', 'fragilisée', 'invalidée']
+        && data.comment is string && data.comment.size() <= 3000
+        && isBoundedList(data.kpis, 20) && isListFirstMapOrEmpty(data.kpis)
+        && isBoundedList(data.killSwitches, 30) && isListFirstMapOrEmpty(data.killSwitches)
+        && (!('sheetsBlock' in data) || (data.sheetsBlock is string && data.sheetsBlock.size() <= 3000))
+        && (!('fullBlockMd' in data) || (data.fullBlockMd is string && data.fullBlockMd.size() <= 20000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWatchlist(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isBoundedList(data.items, 100) && isListFirstMapOrEmpty(data.items)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScreening(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 20
+        && isValidTicker(data.ticker)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidFamily(data.family)
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 50
+        && (data.price is int || data.price is float) && data.price >= 0 && data.price <= 10000000
+        && isValidCurrency(data.currency)
+        && isValidBearType(data.bearType)
+        && data.verdict in ['oui', 'non']
+        && data.status in ['archivé', 'envoyé en watchlist']
+        && isBoundedList(data.criteria, 20) && isListFirstMapOrEmpty(data.criteria)
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomPrompt(data, userId) {
+      return data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.subtitle is string && data.subtitle.size() <= 240
+        && data.category is string && data.category.size() <= 40
+        && data.template is string && data.template.size() >= 10 && data.template.size() <= 12000
+        && (!('inputLabel' in data) || (data.inputLabel is string && data.inputLabel.size() <= 120))
+        && (!('inputPlaceholder' in data) || (data.inputPlaceholder is string && data.inputPlaceholder.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: users/{userId}/settings/{settingId} ---
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(settingId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(settingId)
+        && incoming().keys().hasAll(['ownerId', 'baseCurrency', 'fxRates', 'fxUpdatedAt', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'baseCurrency', 'fxRates', 'fxUpdatedAt', 'demoSeeded', 'createdAt', 'updatedAt'])
+        && isValidPreferences(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(settingId)
+        && isValidPreferences(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fxRates', 'fxUpdatedAt', 'demoSeeded', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: users/{userId}/companies/{companyId} ---
+    match /users/{userId}/companies/{companyId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(companyId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(companyId)
+        && incoming().keys().hasAll([
+          'ownerId', 'ticker', 'name', 'currency', 'family', 'sector', 'inPortfolio',
+          'qty', 'pru', 'currentPrice', 'targetSizing', 'moat', 'bearCase', 'bearType',
+          'upsell', 'valMethod', 'valParams', 'reportMd', 'killSwitches', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'ticker', 'name', 'currency', 'family', 'sector', 'inPortfolio',
+          'qty', 'pru', 'currentPrice', 'changePercent', 'lastPriceUpdate', 'targetSizing',
+          'moat', 'bearCase', 'bearType', 'upsell', 'valMethod', 'valParams',
+          'savedValuation', 'thesisMd', 'thesisData', 'reportMd', 'deepDiveData',
+          'documents', 'advancedAnalyses',
+          'killSwitches', 'createdAt', 'updatedAt'
+        ])
+        && isValidCompany(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(companyId)
+        && isValidCompany(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: mise à jour des données de portefeuille ou de marché
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'family', 'sector', 'inPortfolio', 'qty', 'pru', 'currentPrice',
+            'changePercent', 'lastPriceUpdate', 'targetSizing', 'updatedAt'
+          ]) ||
+          // Action: mise à jour de la thèse, du rapport deep dive, valorisation ou kill switches
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'family', 'sector', 'targetSizing', 'moat', 'bearCase', 'bearType',
+            'upsell', 'thesisMd', 'thesisData', 'reportMd', 'deepDiveData',
+            'valMethod', 'valParams', 'savedValuation',
+            'killSwitches', 'updatedAt'
+          ]) ||
+          // Action: mise à jour de la bibliothèque de documents et résumés IA
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'documents', 'updatedAt'
+          ]) ||
+          // Action: mise à jour de l'historique des analyses avancées A–E
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'advancedAnalyses', 'updatedAt'
+          ]) ||
+          // Action: import Excel/CSV fusionnant une position existante
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'currency', 'family', 'sector', 'inPortfolio', 'qty', 'pru',
+            'currentPrice', 'changePercent', 'lastPriceUpdate', 'targetSizing', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(companyId);
+
+      // --- Subcollection: snapshots ---
+      match /snapshots/{snapshotId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(companyId) && isValidId(snapshotId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(companyId)
+          && isValidId(snapshotId)
+          && incoming().keys().hasAll([
+            'ownerId', 'companyId', 'date', 'quarter', 'price', 'currency',
+            'guidance', 'impact', 'comment', 'kpis', 'killSwitches', 'createdAt'
+          ])
+          && incoming().keys().hasOnly([
+            'ownerId', 'companyId', 'date', 'quarter', 'price', 'targetPrice', 'currency',
+            'guidance', 'impact', 'comment', 'kpis', 'killSwitches',
+            'sheetsBlock', 'fullBlockMd', 'createdAt'
+          ])
+          && isValidSnapshot(incoming(), userId, companyId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/companies/$(companyId))
+          && get(/databases/$(database)/documents/users/$(userId)/companies/$(companyId)).data.ownerId == request.auth.uid;
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(companyId) && isValidId(snapshotId);
+      }
+
+      // --- Subcollection: docContents (texte extrait permanent des documents rattachés) ---
+      match /docContents/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(companyId) && isValidId(docId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(companyId)
+          && isValidId(docId)
+          && incoming().keys().hasAll(['ownerId', 'companyId', 'text', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'companyId', 'text', 'fileName', 'mimeType', 'updatedAt'])
+          && incoming().ownerId == userId
+          && incoming().ownerId == request.auth.uid
+          && incoming().companyId == companyId
+          && incoming().text is string
+          && incoming().text.size() <= 150000
+          && (!('fileName' in incoming()) || (incoming().fileName is string && incoming().fileName.size() <= 160))
+          && (!('mimeType' in incoming()) || (incoming().mimeType is string && incoming().mimeType.size() <= 100))
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/companies/$(companyId))
+          && get(/databases/$(database)/documents/users/$(userId)/companies/$(companyId)).data.ownerId == request.auth.uid;
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(companyId)
+          && isValidId(docId)
+          && incoming().keys().hasAll(['ownerId', 'companyId', 'text', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'companyId', 'text', 'fileName', 'mimeType', 'updatedAt'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().companyId == existing().companyId
+          && incoming().text is string
+          && incoming().text.size() <= 150000
+          && (!('fileName' in incoming()) || (incoming().fileName is string && incoming().fileName.size() <= 160))
+          && (!('mimeType' in incoming()) || (incoming().mimeType is string && incoming().mimeType.size() <= 100))
+          && incoming().updatedAt == request.time;
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(companyId) && isValidId(docId);
+      }
+    }
+
+    // --- Collection: users/{userId}/watchlists/{watchlistId} ---
+    match /users/{userId}/watchlists/{watchlistId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(watchlistId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(watchlistId)
+        && incoming().keys().hasAll(['ownerId', 'name', 'items', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'name', 'items', 'createdAt', 'updatedAt'])
+        && isValidWatchlist(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(watchlistId)
+        && isValidWatchlist(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: renommage de la liste
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']) ||
+          // Action: mise à jour des entreprises suivies ou des cours
+          incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedAt'])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(watchlistId);
+    }
+
+    // --- Collection: users/{userId}/screenings/{screeningId} ---
+    match /users/{userId}/screenings/{screeningId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(screeningId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(screeningId)
+        && incoming().keys().hasAll([
+          'ownerId', 'date', 'ticker', 'name', 'family', 'sector', 'price',
+          'currency', 'bearType', 'verdict', 'status', 'criteria', 'notes', 'createdAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'date', 'ticker', 'name', 'family', 'sector', 'price',
+          'currency', 'bearType', 'verdict', 'status', 'criteria', 'notes', 'createdAt'
+        ])
+        && isValidScreening(incoming(), userId)
+        && incoming().createdAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(screeningId)
+        && isValidScreening(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(screeningId);
+    }
+
+    // --- Collection: users/{userId}/customPrompts/{promptId} ---
+    match /users/{userId}/customPrompts/{promptId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(promptId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(promptId)
+        && incoming().keys().hasAll([
+          'ownerId', 'title', 'subtitle', 'category', 'template', 'createdAt', 'updatedAt'
+        ])
+        && incoming().keys().hasOnly([
+          'ownerId', 'title', 'subtitle', 'category', 'template',
+          'inputLabel', 'inputPlaceholder', 'createdAt', 'updatedAt'
+        ])
+        && isValidCustomPrompt(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(promptId)
+        && isValidCustomPrompt(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subtitle', 'category', 'template',
+          'inputLabel', 'inputPlaceholder', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(promptId);
+    }
+  }
+}

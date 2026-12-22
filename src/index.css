@@ -1,0 +1,284 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy: #0b192c;
+  --color-accent: #1e3a5f;
+  --color-accent-hover: #152b47;
+  --color-surface: #eef2f6;
+  --color-line: #dce3ec;
+  --color-ok: #047857;
+  --color-warn: #b45309;
+  --color-danger: #be123c;
+  --color-muted: #56677f;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-navy);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.workspace-canvas {
+  background-color: #eef2f6;
+  background-image:
+    radial-gradient(at 88% 4%, rgba(30, 58, 95, 0.055) 0px, transparent 42%),
+    radial-gradient(at 14% 92%, rgba(3, 105, 161, 0.04) 0px, transparent 45%);
+}
+
+.card-surface {
+  background-color: #ffffff;
+  border: 1px solid #dde4ed;
+  border-radius: 0.875rem;
+  box-shadow:
+    0 1px 2px rgba(11, 25, 44, 0.03),
+    0 4px 16px -6px rgba(11, 25, 44, 0.05);
+}
+
+.editorial-sheet {
+  background-color: #fdfdfc;
+  border: 1px solid #d5dce6;
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 3px rgba(11, 25, 44, 0.04),
+    0 18px 40px -22px rgba(11, 25, 44, 0.16);
+}
+
+.inline-editorial-input {
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.inline-editorial-input:hover {
+  background-color: rgba(11, 25, 44, 0.025);
+  border-color: #e2e8f0;
+}
+.inline-editorial-input:focus {
+  background-color: #ffffff;
+  border-color: #1e3a5f;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.08);
+}
+
+.navy-hero {
+  background: linear-gradient(135deg, #0b192c 0%, #122844 62%, #1d3b61 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  box-shadow: 0 12px 28px -12px rgba(11, 25, 44, 0.35);
+}
+
+/* Styles de défilement discrets */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Animation d'apparition légère sur transform + opacity */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-view {
+  animation: fadeSlideIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Rendu markdown éditorial (thèse, deep dive, résumés, modules A–E) */
+.markdown-prose {
+  color: #1a2738;
+  line-height: 1.72;
+  font-size: 0.9375rem;
+}
+.markdown-prose h1 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0b192c;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 0.5rem;
+  margin: 2rem 0 0.9rem;
+  scroll-margin-top: 1.5rem;
+}
+.markdown-prose h1:first-child {
+  margin-top: 0;
+}
+.markdown-prose h2 {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: #1e3a5f;
+  margin: 1.45rem 0 0.6rem;
+  scroll-margin-top: 1.5rem;
+}
+.markdown-prose h3 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #0b192c;
+  margin: 1.1rem 0 0.45rem;
+}
+.markdown-prose p {
+  margin-bottom: 0.8rem;
+  max-width: 76ch;
+}
+.markdown-prose ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+  margin-bottom: 0.9rem;
+}
+.markdown-prose ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+  margin-bottom: 0.9rem;
+}
+.markdown-prose li {
+  margin-bottom: 0.35rem;
+}
+.markdown-prose strong {
+  color: #0b192c;
+  font-weight: 600;
+}
+.markdown-prose blockquote {
+  background: #f4f6f9;
+  border: 1px solid #e2e8f0;
+  padding: 0.9rem 1.15rem;
+  border-radius: 0.5rem;
+  margin: 1.1rem 0;
+  color: #334155;
+  font-size: 0.875rem;
+}
+.markdown-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.1rem 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  display: block;
+  overflow-x: auto;
+}
+.markdown-prose th {
+  background: #f4f6f9;
+  color: #0b192c;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+.markdown-prose td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  vertical-align: top;
+}
+.markdown-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  background: #eef2f6;
+  color: #0b192c;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+}
+.markdown-prose hr {
+  border: none;
+  border-top: 1px solid #e2e8f0;
+  margin: 1.65rem 0;
+}
+
+/* Mode impression PDF pour la thèse / le rapport deep dive */
+.print-cover-page {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-cover-page {
+    display: flex !important;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 255mm;
+    page-break-after: always;
+    border: 1px solid #e2e8f0;
+    padding: 32px;
+    border-radius: 8px;
+  }
+  .print-report-root {
+    border: none !important;
+    box-shadow: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .markdown-prose table {
+    display: table;
+    overflow: visible;
+  }
+  .markdown-prose h1,
+  .markdown-prose h2,
+  .markdown-prose h3 {
+    break-after: avoid;
+  }
+  .markdown-prose table,
+  .markdown-prose blockquote,
+  .markdown-prose tr {
+    break-inside: avoid;
+  }
+}

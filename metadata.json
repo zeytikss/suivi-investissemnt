@@ -1,0 +1,6 @@
+{
+  "name": "Pilotage investissement — 4 familles d'actifs",
+  "description": "Application de pilotage de portefeuille actions multi-devises structurée autour de 4 familles d'actifs, avec watchlists, screening archivé, thèses d'investissement, valorisation et suivi trimestriel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

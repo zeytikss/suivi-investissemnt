@@ -1,0 +1,451 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Préférences utilisateur, devise de référence EUR et cache des taux de change.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "baseCurrency": {
+          "type": "string",
+          "enum": ["EUR"]
+        },
+        "fxRates": {
+          "type": "object",
+          "description": "Taux de conversion vers EUR indexés par code devise ISO."
+        },
+        "fxUpdatedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "demoSeeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "baseCurrency", "fxRates", "fxUpdatedAt", "demoSeeded", "createdAt", "updatedAt"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Dossier d'entreprise (position en portefeuille ou thèse active suivie).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9.\\-^=]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 5,
+          "pattern": "^[A-Z]{3,5}$"
+        },
+        "family": {
+          "type": "string",
+          "enum": ["Bénéfices", "Actifs", "Fonds propres", "Promesse"]
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "inPortfolio": {
+          "type": "boolean"
+        },
+        "qty": {
+          "type": "number"
+        },
+        "pru": {
+          "type": "number"
+        },
+        "currentPrice": {
+          "type": "number"
+        },
+        "changePercent": {
+          "type": "number"
+        },
+        "lastPriceUpdate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "targetSizing": {
+          "type": "number",
+          "description": "Sizing cible en pourcentage (0 à 100)."
+        },
+        "moat": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "bearCase": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "bearType": {
+          "type": "string",
+          "enum": ["cyclique", "structurel"]
+        },
+        "upsell": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "valMethod": {
+          "type": "string",
+          "enum": ["fcf", "owner_earnings", "per", "ptbv", "arr", "nav_sotp", "ebitda"]
+        },
+        "valParams": {
+          "type": "array",
+          "description": "Paramètres bornés de valorisation hybride (max 10)."
+        },
+        "savedValuation": {
+          "type": "object",
+          "description": "Dernières hypothèses de valorisation enregistrées dans la thèse."
+        },
+        "thesisMd": {
+          "type": "string",
+          "maxLength": 100000
+        },
+        "reportMd": {
+          "type": "string",
+          "maxLength": 120000
+        },
+        "documents": {
+          "type": "array",
+          "description": "Documents actionnaires (métadonnées, URL et résumés IA, max 25)."
+        },
+        "advancedAnalyses": {
+          "type": "array",
+          "description": "Analyses avancées de la bibliothèque A à E (max 40)."
+        },
+        "killSwitches": {
+          "type": "array",
+          "description": "Kill switches actifs et journaux de gouvernance (max 30)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ticker",
+        "name",
+        "currency",
+        "family",
+        "sector",
+        "inPortfolio",
+        "qty",
+        "pru",
+        "currentPrice",
+        "targetSizing",
+        "moat",
+        "bearCase",
+        "bearType",
+        "upsell",
+        "valMethod",
+        "valParams",
+        "reportMd",
+        "killSwitches",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuarterlySnapshot": {
+      "title": "QuarterlySnapshot",
+      "description": "Snapshot trimestriel archivé avec toutes les valeurs KPI et kill switches de l'époque.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "quarter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "price": {
+          "type": "number"
+        },
+        "targetPrice": {
+          "type": "number",
+          "description": "Prix cible estimé lors du suivi trimestriel."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 5
+        },
+        "guidance": {
+          "type": "string",
+          "enum": ["relevée", "maintenue", "abaissée"]
+        },
+        "impact": {
+          "type": "string",
+          "enum": ["renforcée", "intacte", "fragilisée", "invalidée"]
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "kpis": {
+          "type": "array",
+          "description": "Valeurs KPI relevées (max 20)."
+        },
+        "killSwitches": {
+          "type": "array",
+          "description": "État complet des kill switches archivés (max 30)."
+        },
+        "sheetsBlock": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "fullBlockMd": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "companyId",
+        "date",
+        "quarter",
+        "price",
+        "currency",
+        "guidance",
+        "impact",
+        "comment",
+        "kpis",
+        "killSwitches",
+        "createdAt"
+      ]
+    },
+    "Watchlist": {
+      "title": "Watchlist",
+      "description": "Liste de suivi personnalisée contenant des valeurs à surveiller.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "items": {
+          "type": "array",
+          "description": "Entreprises suivies dans cette liste (max 100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "items", "createdAt", "updatedAt"]
+    },
+    "ScreeningRecord": {
+      "title": "ScreeningRecord",
+      "description": "Enregistrement archivé d'un screening avec tous les critères relevés.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "ticker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9.\\-^=]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "family": {
+          "type": "string",
+          "enum": ["Bénéfices", "Actifs", "Fonds propres", "Promesse"]
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "price": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 5
+        },
+        "bearType": {
+          "type": "string",
+          "enum": ["cyclique", "structurel"]
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["oui", "non"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["archivé", "envoyé en watchlist"]
+        },
+        "criteria": {
+          "type": "array",
+          "description": "Critères évalués (max 20)."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "ticker",
+        "name",
+        "family",
+        "sector",
+        "price",
+        "currency",
+        "bearType",
+        "verdict",
+        "status",
+        "criteria",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "CustomPrompt": {
+      "title": "CustomPrompt",
+      "description": "Prompt d'analyse personnalisé ajouté par l'utilisateur dans la bibliothèque Approfondir.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "template": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 12000
+        },
+        "inputLabel": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "inputPlaceholder": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "subtitle", "category", "template", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Préférences utilisateur et cache de taux de change EUR."
+    },
+    "/users/{userId}/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Positions en portefeuille et dossiers d'analyse (thèse, valorisation, kill switches)."
+    },
+    "/users/{userId}/companies/{companyId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/QuarterlySnapshot" },
+      "description": "Historique des snapshots trimestriels archivés pour un dossier."
+    },
+    "/users/{userId}/watchlists/{watchlistId}": {
+      "schema": { "$ref": "#/entities/Watchlist" },
+      "description": "Watchlists multiples créées par l'utilisateur."
+    },
+    "/users/{userId}/screenings/{screeningId}": {
+      "schema": { "$ref": "#/entities/ScreeningRecord" },
+      "description": "Historique des screenings réalisés et détails des critères."
+    },
+    "/users/{userId}/customPrompts/{promptId}": {
+      "schema": { "$ref": "#/entities/CustomPrompt" },
+      "description": "Prompts personnalisés de la bibliothèque Approfondir créés par l'utilisateur."
+    }
+  }
+}
